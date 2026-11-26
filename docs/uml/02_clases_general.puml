@@ -1,0 +1,99 @@
+@startuml 02_clases_general
+title Diagrama de clases general (las cajas grises agrupan clases del mismo rol)
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #345A8A
+  ArrowColor #333333
+}
+skinparam class<<grupo>> {
+  BackgroundColor #F2F2F2
+}
+skinparam note {
+  BackgroundColor #FFF4D6
+  BorderColor #B8860B
+}
+skinparam packageStyle rectangle
+skinparam nodesep 12
+skinparam ranksep 30
+hide empty members
+
+package "consola y gui" {
+  class ConsolaApp
+  class VentanaPrincipal
+}
+
+package "servicios" {
+  class BibliotecaFacade <<Facade>>
+  class ServicioPrestamos
+  class ServicioMultas <<Context>>
+  class ServicioUsuarios
+  class ServicioReportes
+  interface Reloj
+}
+
+package "modelo" {
+  class Catalogo <<Singleton>>
+  abstract class Recurso
+  abstract class RecursoFactory <<Creator>>
+  class "Libro, Revista,\nEquipo" as GrupoRecursos <<grupo>>
+  class "LibroFactory, RevistaFactory,\nEquipoFactory" as GrupoFabricas <<grupo>>
+  class Usuario <<Context>>
+  interface PerfilUsuario <<Strategy>>
+  class "PerfilEstudiante, PerfilDocente,\nPerfilExterno" as GrupoPerfiles <<grupo>>
+  class Prestamo
+  class Multa
+}
+
+package "politicas" {
+  interface PoliticaMulta <<Strategy>>
+  class "MultaFijaPorDia, MultaProgresiva,\nMultaConTope" as GrupoMultas <<grupo>>
+}
+
+package "avisos" {
+  class ListaEspera <<Subject>>
+  interface AvisoObserver <<Observer>>
+  class "AvisoConsola, AvisoVentana,\nAvisoArchivo, AvisoCorreoSimulado" as GrupoAvisos <<grupo>>
+}
+
+package "persistencia" {
+  interface Almacenamiento
+  class "AlmacenamientoCsv,\nAlmacenamientoJson" as GrupoAlmacenamiento <<grupo>>
+}
+
+ConsolaApp --> BibliotecaFacade
+VentanaPrincipal --> BibliotecaFacade
+BibliotecaFacade --> ServicioPrestamos
+BibliotecaFacade --> ServicioMultas
+BibliotecaFacade --> ServicioUsuarios
+BibliotecaFacade --> ServicioReportes
+BibliotecaFacade --> Catalogo
+BibliotecaFacade --> ListaEspera
+BibliotecaFacade --> Almacenamiento
+BibliotecaFacade --> Reloj
+ServicioPrestamos --> Catalogo
+ServicioPrestamos --> ListaEspera
+ServicioPrestamos --> ServicioMultas
+ServicioPrestamos o-- "*" Prestamo
+ServicioReportes --> ServicioPrestamos
+ServicioMultas o-- "1 activa" PoliticaMulta
+ServicioMultas o-- "*" Multa
+PoliticaMulta <|.. GrupoMultas
+Catalogo o-- "*" Recurso
+Recurso <|-- GrupoRecursos
+RecursoFactory <|-- GrupoFabricas
+RecursoFactory ..> Recurso : crea
+Usuario --> PerfilUsuario
+PerfilUsuario <|.. GrupoPerfiles
+Prestamo --> Usuario
+Prestamo --> Recurso
+Multa --> Usuario
+ListaEspera o-- "*" AvisoObserver
+ListaEspera o-- "*" Usuario
+AvisoObserver <|.. GrupoAvisos
+Almacenamiento <|.. GrupoAlmacenamiento
+@enduml

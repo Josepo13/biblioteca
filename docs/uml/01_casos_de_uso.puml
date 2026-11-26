@@ -1,0 +1,65 @@
+@startuml 01_casos_de_uso
+title Diagrama de casos de uso: sistema de préstamo de recursos
+left to right direction
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam usecase {
+  BackgroundColor #EAF1F8
+  BorderColor #345A8A
+}
+skinparam ArrowColor #333333
+skinparam actor {
+  BorderColor #345A8A
+}
+
+actor "Bibliotecario" as B
+actor "Usuario\n(estudiante, docente o externo)" as U
+actor "Medios de aviso\n(consola, ventana, archivo, correo simulado)" as M <<sistema externo>>
+
+rectangle "Sistema de préstamo de recursos" {
+  usecase "Registrar recursos\n(RF-01)" as UC1
+  usecase "Buscar recursos\n(RF-02)" as UC2
+  usecase "Registrar usuarios\ny cambiar perfil\n(RF-04, RF-05)" as UC3
+  usecase "Prestar un recurso\n(RF-07)" as UC4
+  usecase "Renovar un préstamo\n(RF-08)" as UC5
+  usecase "Devolver un recurso\n(RF-09)" as UC6
+  usecase "Calcular multa\npor retraso\n(RF-10)" as UC7
+  usecase "Cambiar política\nde multa\n(RF-11)" as UC8
+  usecase "Consultar y pagar multas\n(RF-12)" as UC9
+  usecase "Ponerse en lista de espera\n(RF-13)" as UC10
+  usecase "Salir de la lista de espera\n(RF-15)" as UC11
+  usecase "Avisar al siguiente\nde la lista\n(RF-14, RF-16)" as UC12
+  usecase "Consultar historial\n(RF-17)" as UC13
+  usecase "Generar reportes\n(RF-18, RF-19)" as UC14
+  usecase "Guardar y cargar datos\n(RF-20)" as UC15
+}
+
+B --> UC1
+B --> UC3
+B --> UC4
+B --> UC5
+B --> UC6
+B --> UC8
+B --> UC9
+B --> UC14
+B --> UC15
+B --> UC2
+B --> UC13
+U --> UC2
+U --> UC10
+U --> UC11
+U --> UC9
+U --> UC13
+
+UC6 ..> UC7 : <<include>>
+UC12 ..> UC6 : <<extend>>\n{hay lista de espera}
+UC12 --> M
+
+note bottom of UC4
+  Antes de prestar se revisa:
+  privilegios del perfil, disponibilidad,
+  reserva de otro usuario, límite
+  de préstamos y multas pendientes.
+end note
+@enduml

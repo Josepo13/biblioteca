@@ -1,0 +1,267 @@
+@startuml 02b_clases_detallado
+title Diagrama de clases detallado (con atributos y métodos principales)
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #345A8A
+  ArrowColor #333333
+}
+skinparam note {
+  BackgroundColor #FFF4D6
+  BorderColor #B8860B
+}
+skinparam packageStyle rectangle
+hide empty members
+skinparam linetype ortho
+
+package "modelo" {
+  class Catalogo <<Singleton>> {
+    - recursos : Map<String, Recurso>
+    + {static} getInstance() : Catalogo
+    + agregar(recurso : Recurso)
+    + obtener(codigo : String) : Recurso
+    + obtenerObligatorio(codigo : String) : Recurso
+    + todos() : List<Recurso>
+    + buscar(texto : String) : List<Recurso>
+    + tamano() : int
+  }
+  abstract class Recurso {
+    - codigo : String
+    - titulo : String
+    - autor : String
+    - categoria : String
+    - detalle : String
+    - disponible : boolean
+    - reservadoPara : String
+    - reservadoHasta : LocalDate
+    + {abstract} tipo() : TipoRecurso
+    + {abstract} plazoPrestamoDias() : int
+    + {abstract} maxRenovaciones() : int
+    + {abstract} etiquetaDetalle() : String
+    + reservar(usuarioId : String, hasta : LocalDate)
+    + liberarReserva()
+  }
+  class Libro
+  class Revista
+  class Equipo
+  abstract class RecursoFactory {
+    # {abstract} crearRecurso(datos : DatosRecurso) : Recurso
+    + {abstract} tipo() : TipoRecurso
+    + crear(datos : DatosRecurso) : Recurso
+    + registrar(datos : DatosRecurso, catalogo : Catalogo) : Recurso
+  }
+  class LibroFactory
+  class RevistaFactory
+  class EquipoFactory
+  class RegistroFabricas {
+    + {static} registrar(fabrica : RecursoFactory)
+    + {static} fabricaDe(tipo : TipoRecurso) : RecursoFactory
+    + {static} tipos() : List<TipoRecurso>
+  }
+  class TipoRecurso {
+    + {static} LIBRO
+    + {static} REVISTA
+    + {static} EQUIPO
+    + {static} de(nombre : String) : TipoRecurso
+  }
+  class Usuario {
+    - id : String
+    - nombre : String
+    + limitePrestamos() : int
+    + plazoExtraDias() : int
+    + puedeLlevar(tipo : TipoRecurso) : boolean
+    + setPerfil(perfil : PerfilUsuario)
+  }
+  interface PerfilUsuario {
+    + nombre() : String
+    + limitePrestamos() : int
+    + plazoExtraDias() : int
+    + permite(tipo : TipoRecurso) : boolean
+  }
+  class PerfilEstudiante
+  class PerfilDocente
+  class PerfilExterno
+  class RegistroPerfiles {
+    + {static} registrar(perfil : PerfilUsuario)
+    + {static} de(nombre : String) : PerfilUsuario
+    + {static} nombres() : List<String>
+  }
+  class Prestamo {
+    - id : int
+    - fechaPrestamo : LocalDate
+    - vencimiento : LocalDate
+    - renovaciones : int
+    - fechaDevolucion : LocalDate
+    + renovar(dias : int)
+    + cerrar(fecha : LocalDate)
+    + diasRetraso(hoy : LocalDate) : int
+    + isVigente() : boolean
+  }
+  class Multa {
+    - id : int
+    - diasRetraso : int
+    - monto : int
+    - fecha : LocalDate
+    - pagada : boolean
+    + marcarPagada()
+  }
+  class DatosRecurso <<record>>
+  class BibliotecaException
+}
+
+package "politicas" {
+  interface PoliticaMulta {
+    + nombre() : String
+    + calcular(diasRetraso : int) : int
+  }
+  class MultaFijaPorDia
+  class MultaProgresiva
+  class MultaConTope
+}
+
+package "avisos" {
+  class ListaEspera {
+    + registrarObservador(o : AvisoObserver)
+    + eliminarObservador(o : AvisoObserver)
+    + notificar(evento : EventoDisponibilidad)
+    + agregar(codigoRecurso : String, usuario : Usuario)
+    + quitar(codigoRecurso : String, usuario : Usuario) : boolean
+    + siguiente(codigoRecurso : String) : Usuario
+    + hayEsperando(codigoRecurso : String) : boolean
+    + enEspera(codigoRecurso : String) : List<Usuario>
+  }
+  interface AvisoObserver {
+    + actualizar(evento : EventoDisponibilidad)
+  }
+  class EventoDisponibilidad <<record>> {
+    + mensaje() : String
+  }
+  class AvisoArchivo
+  class AvisoCorreoSimulado
+}
+
+package "persistencia" {
+  interface Almacenamiento {
+    + guardar(datos : DatosBiblioteca)
+    + cargar() : DatosBiblioteca
+  }
+  class AlmacenamientoCsv
+  class AlmacenamientoJson
+  class DatosBiblioteca
+}
+
+package "servicios" {
+  class BibliotecaFacade <<Facade>> {
+    + registrarRecurso(tipo : String, datos : DatosRecurso) : Recurso
+    + registrarUsuario(id : String, nombre : String, perfil : String) : Usuario
+    + prestar(usuarioId : String, codigoRecurso : String) : Prestamo
+    + renovar(codigoRecurso : String) : Prestamo
+    + devolver(codigoRecurso : String) : ResultadoDevolucion
+    + ponerEnEspera(usuarioId : String, codigoRecurso : String)
+    + cambiarPoliticaMulta(nombre : String)
+    + registrarAviso(observador : AvisoObserver)
+    + guardar()
+    + cargar()
+  }
+  class ServicioPrestamos {
+    + prestar(usuario : Usuario, codigoRecurso : String) : Prestamo
+    + renovar(codigoRecurso : String) : Prestamo
+    + devolver(codigoRecurso : String) : ResultadoDevolucion
+    + ponerEnEspera(usuario : Usuario, codigoRecurso : String)
+  }
+  class ServicioMultas {
+    + cambiarPolitica(nombre : String)
+    + calcular(diasRetraso : int) : int
+    + registrar(usuario : Usuario, codigoRecurso : String, diasRetraso : int, fecha : LocalDate) : Multa
+    + pendientesDe(usuarioId : String) : List<Multa>
+    + pagar(idMulta : int)
+  }
+  class ServicioUsuarios
+  class ServicioReportes
+  class ResultadoDevolucion <<record>>
+  interface Reloj {
+    + hoy() : LocalDate
+    + avanzar(dias : int)
+  }
+  class RelojSistema
+  class RelojSimulado
+}
+
+package "consola" {
+  class ConsolaApp {
+    + ejecutar()
+  }
+  class AvisoConsola
+}
+
+package "gui" {
+  class VentanaPrincipal {
+    + refrescar()
+  }
+  class AvisoVentana
+}
+
+Recurso <|-- Libro
+Recurso <|-- Revista
+Recurso <|-- Equipo
+RecursoFactory <|-- LibroFactory
+RecursoFactory <|-- RevistaFactory
+RecursoFactory <|-- EquipoFactory
+RecursoFactory ..> Recurso : crea
+RecursoFactory ..> Catalogo
+RegistroFabricas o-- RecursoFactory
+Catalogo o-- "*" Recurso
+Recurso --> TipoRecurso
+PerfilUsuario <|.. PerfilEstudiante
+PerfilUsuario <|.. PerfilDocente
+PerfilUsuario <|.. PerfilExterno
+Usuario --> PerfilUsuario
+RegistroPerfiles o-- PerfilUsuario
+Prestamo --> Usuario
+Prestamo --> Recurso
+Multa --> Usuario
+
+PoliticaMulta <|.. MultaFijaPorDia
+PoliticaMulta <|.. MultaProgresiva
+PoliticaMulta <|.. MultaConTope
+ServicioMultas o-- "1 activa" PoliticaMulta
+ServicioMultas o-- "*" Multa
+
+ListaEspera o-- "*" AvisoObserver
+ListaEspera o-- "*" Usuario
+AvisoObserver <|.. AvisoArchivo
+AvisoObserver <|.. AvisoCorreoSimulado
+AvisoObserver <|.. AvisoConsola
+AvisoObserver <|.. AvisoVentana
+AvisoObserver ..> EventoDisponibilidad
+
+Almacenamiento <|.. AlmacenamientoCsv
+Almacenamiento <|.. AlmacenamientoJson
+Almacenamiento ..> DatosBiblioteca
+
+BibliotecaFacade --> Catalogo
+BibliotecaFacade --> ServicioPrestamos
+BibliotecaFacade --> ServicioMultas
+BibliotecaFacade --> ServicioUsuarios
+BibliotecaFacade --> ServicioReportes
+BibliotecaFacade --> ListaEspera
+BibliotecaFacade --> Almacenamiento
+BibliotecaFacade --> Reloj
+ServicioPrestamos --> Catalogo
+ServicioPrestamos --> ListaEspera
+ServicioPrestamos --> ServicioMultas
+ServicioPrestamos --> Reloj
+ServicioPrestamos o-- "*" Prestamo
+ServicioPrestamos ..> ResultadoDevolucion
+ServicioReportes --> ServicioPrestamos
+ServicioReportes --> ServicioMultas
+Reloj <|.. RelojSistema
+Reloj <|.. RelojSimulado
+
+ConsolaApp --> BibliotecaFacade
+VentanaPrincipal --> BibliotecaFacade
+@enduml

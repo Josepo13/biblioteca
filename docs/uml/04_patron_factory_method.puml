@@ -1,0 +1,75 @@
+@startuml 04_patron_factory_method
+title Patrón Factory Method: creación de recursos (problema P2)
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #345A8A
+  ArrowColor #333333
+}
+skinparam note {
+  BackgroundColor #FFF4D6
+  BorderColor #B8860B
+}
+hide empty members
+
+abstract class RecursoFactory <<Creator>> {
+  # {abstract} crearRecurso(datos : DatosRecurso) : Recurso
+  + {abstract} tipo() : TipoRecurso
+  + crear(datos : DatosRecurso) : Recurso
+  + registrar(datos : DatosRecurso, catalogo : Catalogo) : Recurso
+}
+class LibroFactory <<ConcreteCreator>>
+class RevistaFactory <<ConcreteCreator>>
+class EquipoFactory <<ConcreteCreator>>
+
+abstract class Recurso <<Product>> {
+  + {abstract} tipo() : TipoRecurso
+  + {abstract} plazoPrestamoDias() : int
+  + {abstract} maxRenovaciones() : int
+  + {abstract} etiquetaDetalle() : String
+}
+class Libro <<ConcreteProduct>>
+class Revista <<ConcreteProduct>>
+class Equipo <<ConcreteProduct>>
+
+class RegistroFabricas <<cliente de las fábricas>> {
+  + {static} registrar(fabrica : RecursoFactory)
+  + {static} fabricaDe(tipo : TipoRecurso) : RecursoFactory
+  + {static} tipos() : List<TipoRecurso>
+}
+class BibliotecaFacade {
+  + registrarRecurso(tipo : String, datos : DatosRecurso) : Recurso
+}
+class MapeadorDatos <<carga desde archivo>>
+class Catalogo
+
+RecursoFactory <|-- LibroFactory
+RecursoFactory <|-- RevistaFactory
+RecursoFactory <|-- EquipoFactory
+Recurso <|-- Libro
+Recurso <|-- Revista
+Recurso <|-- Equipo
+LibroFactory ..> Libro : crea
+RevistaFactory ..> Revista : crea
+EquipoFactory ..> Equipo : crea
+RecursoFactory ..> Recurso : usa el producto
+RecursoFactory ..> Catalogo : registrar() lo agrega
+RegistroFabricas o-- "*" RecursoFactory
+BibliotecaFacade ..> RegistroFabricas
+MapeadorDatos ..> RegistroFabricas
+
+note right of RecursoFactory
+  **Rol: Creator**
+  crearRecurso() es el método fábrica.
+  registrar() usa el producto sin saber
+  de qué tipo es.
+end note
+note bottom of RegistroFabricas
+  Un tipo nuevo (por ejemplo SALA) se agrega con:
+  Sala, SalaFactory y una línea de registro.
+end note
+@enduml

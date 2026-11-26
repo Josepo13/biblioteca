@@ -1,0 +1,64 @@
+@startuml 08_secuencia_devolver
+title Diagrama de secuencia: devolver un recurso (participan Singleton, Strategy y Observer)
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam sequence {
+  ParticipantBackgroundColor #EAF1F8
+  ParticipantBorderColor #345A8A
+  LifeLineBorderColor #777777
+}
+skinparam note {
+  BackgroundColor #FFF4D6
+  BorderColor #B8860B
+}
+autonumber
+
+actor Bibliotecario
+participant "ConsolaApp /\nVentanaPrincipal" as UI
+participant "<<Facade>>\nBibliotecaFacade" as F
+participant ServicioPrestamos as SP
+participant "<<Singleton>>\nCatalogo" as C
+participant "<<Context>>\nServicioMultas" as SM
+participant "<<Strategy>>\nPoliticaMulta" as PM
+participant "<<Subject>>\nListaEspera" as LE
+participant "<<Observer>>\nAvisoObserver" as O
+
+Bibliotecario -> UI : devolver(L001)
+UI -> F : devolver("L001")
+F -> SP : devolver("L001")
+SP -> C : obtenerObligatorio("L001")
+C --> SP : recurso
+SP -> SP : cerrar el préstamo y marcar\nel recurso como disponible
+
+alt el préstamo tiene retraso
+  SP -> SM : registrar(usuario, "L001", dias, hoy)
+  SM -> PM : calcular(dias)
+  note right of PM
+    Se usa la política activa
+    (FIJA, PROGRESIVA o TOPE).
+  end note
+  PM --> SM : monto
+  SM --> SP : multa
+end
+
+SP -> LE : siguiente("L001")
+LE --> SP : usuario (o null)
+
+alt hay alguien en la lista de espera
+  SP -> SP : reservar el recurso para ese usuario
+  SP -> LE : notificar(EventoDisponibilidad)
+  loop por cada observador registrado
+    LE -> O : actualizar(evento)
+    note right of O
+      AvisoConsola, AvisoVentana,
+      AvisoArchivo o AvisoCorreoSimulado
+    end note
+  end
+end
+
+SP --> F : ResultadoDevolucion(préstamo, multa, avisado)
+F --> UI : ResultadoDevolucion
+UI --> Bibliotecario : muestra multa y aviso
+@enduml

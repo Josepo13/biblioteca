@@ -1,0 +1,60 @@
+@startuml 05b_patron_strategy_perfiles
+title Patrón Strategy (aplicación 2): perfiles de usuario (problema P3)
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #345A8A
+  ArrowColor #333333
+}
+skinparam note {
+  BackgroundColor #FFF4D6
+  BorderColor #B8860B
+}
+hide empty members
+
+interface PerfilUsuario <<Strategy>> {
+  + nombre() : String
+  + limitePrestamos() : int
+  + plazoExtraDias() : int
+  + permite(tipo : TipoRecurso) : boolean
+}
+class PerfilEstudiante <<ConcreteStrategy>>
+class PerfilDocente <<ConcreteStrategy>>
+class PerfilExterno <<ConcreteStrategy>>
+class Usuario <<Context>> {
+  - perfil : PerfilUsuario
+  + limitePrestamos() : int
+  + plazoExtraDias() : int
+  + puedeLlevar(tipo : TipoRecurso) : boolean
+  + setPerfil(perfil : PerfilUsuario)
+}
+class RegistroPerfiles {
+  + {static} registrar(perfil : PerfilUsuario)
+  + {static} de(nombre : String) : PerfilUsuario
+  + {static} nombres() : List<String>
+}
+class ServicioPrestamos <<cliente>> {
+  + prestar(usuario : Usuario, codigoRecurso : String) : Prestamo
+}
+
+PerfilUsuario <|.. PerfilEstudiante
+PerfilUsuario <|.. PerfilDocente
+PerfilUsuario <|.. PerfilExterno
+Usuario o-- PerfilUsuario
+RegistroPerfiles o-- "*" PerfilUsuario
+ServicioPrestamos --> Usuario : prestar() consulta límites y privilegios
+
+note right of Usuario
+  **Rol: Context**
+  Delega los límites y privilegios
+  en su perfil (RF-05).
+end note
+note bottom of PerfilExterno
+  Límite 1, sin plazo extra
+  y sin acceso a equipos.
+end note
+@enduml
